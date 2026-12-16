@@ -7,6 +7,9 @@ const config: CapacitorConfig = {
   appId: 'com.smartgasmonitor.app',
   appName: 'Gas Monitor',
   webDir: 'dist/public',
+ server: {
+    url: 'https://YOUR-FRONTEND.vercel.app',
+  },
 };
 
 export default config;
