@@ -8,7 +8,7 @@ const config: CapacitorConfig = {
   appName: 'Gas Monitor',
   webDir: 'dist/public',
  server: {
-    url: 'https://YOUR-FRONTEND.vercel.app',
+    url: 'https://replit-apps-oczr.vercel.app',
   },
 };
 
