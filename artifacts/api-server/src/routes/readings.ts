@@ -52,6 +52,19 @@ router.post("/devices/:deviceId/readings", requireDeviceAuth, async (req, res): 
     if (updated) loadCellPercent = computeTankPercent(updated);
   }
 
+  // Flow sensor: the board sends only the gas USED since its last reading, so
+  // the weight the user types in the app is kept as the starting point.
+  const usedKg = Number(req.body?.gasUsedKg);
+  if (Number.isFinite(usedKg) && usedKg >= 0) {
+    const [current] = await db.select().from(devicesTable).where(eq(devicesTable.id, deviceId));
+    if (current?.gasWeightKg != null) {
+      const updated = usedKg > 0
+        ? await applyGasWeight(deviceId, { gasWeightKg: Math.max(0, current.gasWeightKg - usedKg), source: "load_cell" })
+        : current;
+      if (updated) loadCellPercent = computeTankPercent(updated);
+    }
+  }
+
   const [reading] = await db.insert(sensorReadingsTable).values({
     deviceId,
     leakLevelPercent: parsed.data.leakLevelPercent,
