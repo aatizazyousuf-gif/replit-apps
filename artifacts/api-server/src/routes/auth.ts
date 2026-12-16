@@ -2,7 +2,7 @@ import { Router } from "express";
 import { eq } from "drizzle-orm";
 import { db, usersTable } from "@workspace/db";
 import { RegisterBody, LoginBody } from "@workspace/api-zod";
-import { hashPassword, setSession, clearSession, getSessionUserId, requireAuth, makeToken } from "../lib/auth";
+import { hashPassword, setSession, clearSession, getSessionUserId, requireAuth, makeToken } from "../lib/auth.js";
 
 const router = Router();
 

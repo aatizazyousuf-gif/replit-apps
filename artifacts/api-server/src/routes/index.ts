@@ -1,15 +1,15 @@
 import { Router, type IRouter } from "express";
-import healthRouter from "./health";
-import authRouter from "./auth";
-import devicesRouter from "./devices";
-import readingsRouter from "./readings";
-import alertsRouter from "./alerts";
-import refillOrdersRouter from "./refill_orders";
-import messagesRouter from "./messages";
-import supplierRouter from "./supplier";
-import homeownerRouter from "./homeowner";
-import usersRouter from "./users";
-import emergencyContactsRouter from "./emergency_contacts";
+import healthRouter from "./health.js";
+import authRouter from "./auth.js";
+import devicesRouter from "./devices.js";
+import readingsRouter from "./readings.js";
+import alertsRouter from "./alerts.js";
+import refillOrdersRouter from "./refill_orders.js";
+import messagesRouter from "./messages.js";
+import supplierRouter from "./supplier.js";
+import homeownerRouter from "./homeowner.js";
+import usersRouter from "./users.js";
+import emergencyContactsRouter from "./emergency_contacts.js";
 
 const router: IRouter = Router();
 

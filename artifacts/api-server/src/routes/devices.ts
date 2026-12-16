@@ -2,8 +2,8 @@ import { Router } from "express";
 import { eq, and } from "drizzle-orm";
 import { db, devicesTable } from "@workspace/db";
 import { CreateDeviceBody, UpdateDeviceBody, UpdateTankWeightBody } from "@workspace/api-zod";
-import { requireAuth, generateDeviceApiKey } from "../lib/auth";
-import { applyGasWeight } from "../lib/tankLevel";
+import { requireAuth, generateDeviceApiKey } from "../lib/auth.js";
+import { applyGasWeight } from "../lib/tankLevel.js";
 
 const router = Router();
 

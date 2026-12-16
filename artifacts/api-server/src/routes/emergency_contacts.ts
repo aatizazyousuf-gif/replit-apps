@@ -2,7 +2,7 @@ import { Router } from "express";
 import { eq, and } from "drizzle-orm";
 import { db, emergencyContactsTable } from "@workspace/db";
 import { CreateEmergencyContactBody } from "@workspace/api-zod";
-import { requireAuth } from "../lib/auth";
+import { requireAuth } from "../lib/auth.js";
 
 const router = Router();
 

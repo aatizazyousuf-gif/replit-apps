@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { eq, and, isNull, isNotNull } from "drizzle-orm";
 import { db, alertsTable } from "@workspace/db";
-import { requireAuth } from "../lib/auth";
+import { requireAuth } from "../lib/auth.js";
 
 const router = Router();
 

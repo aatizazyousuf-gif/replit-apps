@@ -1,12 +1,12 @@
 import { Router } from "express";
 import { eq, desc, and, isNull, gte } from "drizzle-orm";
 import { db, sensorReadingsTable, devicesTable, alertsTable, supplierCustomersTable } from "@workspace/db";
-import { computeTankPercent } from "../lib/tankLevel";
+import { computeTankPercent } from "../lib/tankLevel.js";
 import { CreateReadingBody } from "@workspace/api-zod";
-import { requireAuth, requireDeviceAuth } from "../lib/auth";
-import { sendPushToUser } from "../lib/push";
-import { sendLeakEmailAlert } from "../lib/email";
-import { applyGasWeight } from "../lib/tankLevel";
+import { requireAuth, requireDeviceAuth } from "../lib/auth.js";
+import { sendPushToUser } from "../lib/push.js";
+import { sendLeakEmailAlert } from "../lib/email.js";
+import { applyGasWeight } from "../lib/tankLevel.js";
 
 const router = Router();
 

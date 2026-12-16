@@ -1,8 +1,8 @@
 import { Router } from "express";
 import { eq, and, isNull, desc, inArray } from "drizzle-orm";
 import { db, devicesTable, sensorReadingsTable, alertsTable, refillOrdersTable, supplierCustomersTable, usersTable } from "@workspace/db";
-import { requireAuth } from "../lib/auth";
-import { computeTankPercent, isTankLow } from "../lib/tankLevel";
+import { requireAuth } from "../lib/auth.js";
+import { computeTankPercent, isTankLow } from "../lib/tankLevel.js";
 
 const router = Router();
 

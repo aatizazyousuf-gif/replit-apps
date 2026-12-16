@@ -2,7 +2,7 @@ import { Router } from "express";
 import { eq, or } from "drizzle-orm";
 import { db, refillOrdersTable } from "@workspace/db";
 import { CreateRefillOrderBody, UpdateRefillOrderBody } from "@workspace/api-zod";
-import { requireAuth } from "../lib/auth";
+import { requireAuth } from "../lib/auth.js";
 
 const DELIVERY_FEES: Record<string, number> = {
   standard: 0,
