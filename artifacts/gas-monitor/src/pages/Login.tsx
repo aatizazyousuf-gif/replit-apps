@@ -37,12 +37,12 @@ export default function Login() {
 
   const loginForm = useForm<z.infer<typeof loginSchema>>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { email: "", : password: "" },
+    defaultValues: { email: "", password: "" },
   });
 
   const registerForm = useForm<z.infer<typeof registerSchema>>({
     resolver: zodResolver(registerSchema),
-    defaultValues: { name: "", email: "", : password: "" },
+    defaultValues: { name: "", email: "", password: "" },
   });
 
   const onLoginSubmit = (values: z.infer<typeof loginSchema>) => {
