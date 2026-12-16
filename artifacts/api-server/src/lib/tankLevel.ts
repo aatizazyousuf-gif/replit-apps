@@ -1,8 +1,8 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { db, devicesTable, alertsTable, supplierCustomersTable } from "@workspace/db";
 import type { Device } from "@workspace/db";
-import { sendPushToUser } from "./push";
-import { sendLeakEmailAlert } from "./email";
+import { sendPushToUser } from "./push.js";
+import { sendLeakEmailAlert } from "./email.js";
 
 /**
  * Tank level from GAS WEIGHT.
