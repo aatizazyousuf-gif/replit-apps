@@ -37,12 +37,12 @@ export default function Login() {
 
   const loginForm = useForm<z.infer<typeof loginSchema>>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { email: "", : "" },
+    defaultValues: { email: "", : password: "" },
   });
 
   const registerForm = useForm<z.infer<typeof registerSchema>>({
     resolver: zodResolver(registerSchema),
-    defaultValues: { name: "", email: "", : "" },
+    defaultValues: { name: "", email: "", : password: "" },
   });
 
   const onLoginSubmit = (values: z.infer<typeof loginSchema>) => {
@@ -128,7 +128,7 @@ export default function Login() {
                   <FormItem>
                     <Label className="text-[var(--color-on-surface)]"></Label>
                     <FormControl>
-                      <Input type="text" autoComplete="current-password" placeholder="••••••••" {...field} className="bg-[var(--color-surface)] border-[var(--color-outline-variant)] focus-visible:ring-[var(--color-primary)]" />
+                      <Input type="password" autoComplete="current-password" placeholder="••••••••" {...field} className="bg-[var(--color-surface)] border-[var(--color-outline-variant)] focus-visible:ring-[var(--color-primary)]" />
                     </FormControl>
                     <FormMessage className="text-[var(--color-error)]" />
                   </FormItem>
@@ -177,7 +177,7 @@ export default function Login() {
                   <FormItem>
                     <Label className="text-[var(--color-on-surface)]">Password</Label>
                     <FormControl>
-                      <Input type="text" autoComplete="new-password" placeholder="••••••••" {...field} className="bg-[var(--color-surface)] border-[var(--color-outline-variant)] focus-visible:ring-[var(--color-primary)]" />
+                      <Input type="password" autoComplete="new-password" placeholder="••••••••" {...field} className="bg-[var(--color-surface)] border-[var(--color-outline-variant)] focus-visible:ring-[var(--color-primary)]" />
                     </FormControl>
                     <FormMessage className="text-[var(--color-error)]" />
                   </FormItem>
