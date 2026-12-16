@@ -58,9 +58,9 @@ export default function Login() {
             setLocation("/supplier/dashboard");
           }
         },
-       onError: (error) => {
-  toast({ title: "Login failed", description: String((error as any)?.message ?? error), variant: "destructive" });
-}
+        onError: () => {
+          toast({ title: "Login failed", description: "Invalid credentials.", variant: "destructive" });
+        }
       }
     );
   };
@@ -123,10 +123,10 @@ export default function Login() {
               />
               <FormField
                 control={loginForm.control}
-                name=""
+                name="password"
                 render={({ field }) => (
                   <FormItem>
-                    <Label className="text-[var(--color-on-surface)]"></Label>
+                    <Label className="text-[var(--color-on-surface)]">Password</Label>
                     <FormControl>
                       <Input type="password" autoComplete="current-password" placeholder="••••••••" {...field} className="bg-[var(--color-surface)] border-[var(--color-outline-variant)] focus-visible:ring-[var(--color-primary)]" />
                     </FormControl>
