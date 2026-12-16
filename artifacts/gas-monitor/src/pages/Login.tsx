@@ -37,12 +37,12 @@ export default function Login() {
 
   const loginForm = useForm<z.infer<typeof loginSchema>>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { email: "", password: "" },
+    defaultValues: { email: "", : "" },
   });
 
   const registerForm = useForm<z.infer<typeof registerSchema>>({
     resolver: zodResolver(registerSchema),
-    defaultValues: { name: "", email: "", password: "" },
+    defaultValues: { name: "", email: "", : "" },
   });
 
   const onLoginSubmit = (values: z.infer<typeof loginSchema>) => {
@@ -123,12 +123,12 @@ export default function Login() {
               />
               <FormField
                 control={loginForm.control}
-                name="password"
+                name=""
                 render={({ field }) => (
                   <FormItem>
-                    <Label className="text-[var(--color-on-surface)]">Password</Label>
+                    <Label className="text-[var(--color-on-surface)]"></Label>
                     <FormControl>
-                      <Input type="password" autoComplete="current-password" placeholder="••••••••" {...field} className="bg-[var(--color-surface)] border-[var(--color-outline-variant)] focus-visible:ring-[var(--color-primary)]" />
+                      <Input type="text" autoComplete="current-password" placeholder="••••••••" {...field} className="bg-[var(--color-surface)] border-[var(--color-outline-variant)] focus-visible:ring-[var(--color-primary)]" />
                     </FormControl>
                     <FormMessage className="text-[var(--color-error)]" />
                   </FormItem>
@@ -177,7 +177,7 @@ export default function Login() {
                   <FormItem>
                     <Label className="text-[var(--color-on-surface)]">Password</Label>
                     <FormControl>
-                      <Input type="password" autoComplete="new-password" placeholder="••••••••" {...field} className="bg-[var(--color-surface)] border-[var(--color-outline-variant)] focus-visible:ring-[var(--color-primary)]" />
+                      <Input type="text" autoComplete="new-password" placeholder="••••••••" {...field} className="bg-[var(--color-surface)] border-[var(--color-outline-variant)] focus-visible:ring-[var(--color-primary)]" />
                     </FormControl>
                     <FormMessage className="text-[var(--color-error)]" />
                   </FormItem>
