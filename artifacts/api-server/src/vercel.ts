@@ -11,6 +11,6 @@
 // laptop use - this file is Vercel-specific and unused anywhere else.
 // The .js extension is required when Vercel type-checks this ESM entry point
 // with Node16/NodeNext resolution; TypeScript resolves it to the .ts source.
-import app from "../src/app.js";
+import app from "./app.js";
 
 export default app;
