@@ -9,6 +9,6 @@
 //
 // src/index.ts (app.listen on a PORT) is still what Render/a VPS/your own
 // laptop use - this file is Vercel-specific and unused anywhere else.
-import app from "../src/app";
+import app from "../src/app.js";
 
 export default app;
