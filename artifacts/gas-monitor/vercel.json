@@ -1,6 +1,6 @@
 {
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://replit-apps-smoky.vercel.app//api/:path*" },
+    { "source": "/api/:path*", "destination": "https://replit-apps-smoky.vercel.app/api/healthz*" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
