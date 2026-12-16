@@ -57,7 +57,7 @@ export default function HomeownerDashboard() {
                     {(data?.device?.gasWeightKg ?? 0).toFixed(1)} of {(data?.device?.tankCapacityKg ?? 0).toFixed(1)} kg
                   </span>
                   <span className="text-xs text-[var(--color-outline)]">
-                    {data?.device?.gasWeightSource === 'load_cell' ? 'From load cell' : 'Entered manually'}
+                    {data?.device?.gasWeightSource === 'load_cell' ? 'Estimated from flow sensor' : 'Entered manually'}
                   </span>
                 </div>
                 <Link href="/tank" className="text-xs font-semibold px-3 py-1.5 rounded-full border border-[var(--color-outline-variant)] text-[var(--color-primary)] no-default-hover-elevate">
