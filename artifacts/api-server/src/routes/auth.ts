@@ -32,10 +32,14 @@ router.post("/auth/login", async (req, res): Promise<void> => {
   }
   const { email, password } = parsed.data;
   const [user] = await db.select().from(usersTable).where(eq(usersTable.email, email));
-  if (!user || user.passwordHash !== hashPassword(password)) {
-    res.status(401).json({ error: "Invalid email or password" });
-    return;
-  }
+  if (!user) {
+  res.status(401).json({ error: "No account with this email" });
+  return;
+}
+if (user.passwordHash !== hashPassword(password)) {
+  res.status(401).json({ error: "Wrong password" });
+  return;
+}
   setSession(res, user.id);
   res.json({ user: { id: user.id, name: user.name, email: user.email, role: user.role, createdAt: user.createdAt }, token: makeToken(user.id) });
 });
