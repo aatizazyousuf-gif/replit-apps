@@ -58,9 +58,9 @@ export default function Login() {
             setLocation("/supplier/dashboard");
           }
         },
-        onError: () => {
-          toast({ title: "Login failed", description: "Invalid credentials.", variant: "destructive" });
-        }
+       onError: (error) => {
+  toast({ title: "Login failed", description: String((error as any)?.message ?? error), variant: "destructive" });
+}
       }
     );
   };
