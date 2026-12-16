@@ -1,10 +1,10 @@
-import express, { type Express } from "express";
+import express, { type Application } from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import * as pinoHttpModule from "pino-http";
 import type { Options as PinoHttpOptions, HttpLogger } from "pino-http";
-import router from "./routes";
-import { logger } from "./lib/logger";
+import router from "./routes/index.js";
+import { logger } from "./lib/logger.js";
 
 // pino-http is a CommonJS package with no "exports" map. Different build
 // tools resolve its default export differently - esbuild (used for the
@@ -27,7 +27,7 @@ if (!pinoHttp) {
   throw new Error("Could not resolve pino-http's function export - check the pino-http version/shape.");
 }
 
-const app: Express = express();
+const app: Application = express();
 
 app.use(
   pinoHttp({
