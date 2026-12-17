@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { AppLayout } from "@/layouts/Layout";
-import { useGetDispatches, useCreateDispatch, useUpdateDispatch, getGetDispatchesQueryKey } from "@workspace/api-client-react";
+import { useGetDispatches, useGetRefillOrders, getGetRefillOrdersQueryKey, useCreateDispatch, useUpdateDispatch, getGetDispatchesQueryKey } from "@workspace/api-client-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,6 +19,8 @@ import {
 
 export default function SupplierDispatch() {
   const { data: dispatches, isLoading } = useGetDispatches();
+  const { data: orders } = useGetRefillOrders({ query: { queryKey: getGetRefillOrdersQueryKey(), refetchInterval: 10000 } });
+  const pendingOrders = orders?.filter((o) => o.status === "pending") ?? [];
   const createMutation = useCreateDispatch();
   const updateMutation = useUpdateDispatch();
   const queryClient = useQueryClient();
@@ -37,6 +39,7 @@ export default function SupplierDispatch() {
       {
         onSuccess: () => {
           toast({ title: "Dispatch Created" });
+          queryClient.invalidateQueries({ queryKey: getGetRefillOrdersQueryKey() });
           queryClient.invalidateQueries({ queryKey: getGetDispatchesQueryKey() });
           setIsDialogOpen(false);
           setNewDispatch({ orderId: "", driverName: "", truckNumber: "", notes: "" });
@@ -54,6 +57,7 @@ export default function SupplierDispatch() {
       {
         onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: getGetDispatchesQueryKey() });
+          queryClient.invalidateQueries({ queryKey: getGetRefillOrdersQueryKey() });
         }
       }
     );
@@ -62,6 +66,18 @@ export default function SupplierDispatch() {
   return (
     <AppLayout title="Dispatch Control">
       <div className="space-y-6">
+        {pendingOrders.length > 0 && (
+          <div className="space-y-2">
+            <h2 className="text-lg font-bold text-[var(--color-on-surface)]">Pending Orders</h2>
+            {pendingOrders.map((o) => (
+              <Card key={o.id} className="p-3 flex items-center justify-between">
+                <span className="text-sm">Order #{o.id} · {o.volumeGallons} gal · {o.deliveryType}</span>
+                <Button size="sm" onClick={() => { setNewDispatch((n) => ({ ...n, orderId: String(o.id) })); setIsDialogOpen(true); }}>Dispatch</Button>
+              </Card>
+            ))}
+          </div>
+        )}
+
         <div className="flex justify-between items-center">
           <h2 className="font-bold text-[var(--color-on-surface)]">Active Fleet</h2>
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
