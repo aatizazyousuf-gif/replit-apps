@@ -1,3 +1,5 @@
+import { useQuery } from "@tanstack/react-query";
+import { Preferences } from "@capacitor/preferences";
 import React, { useState } from "react";
 import { AppLayout } from "@/layouts/Layout";
 import { useCreateRefillOrder, useGetMySupplier } from "@workspace/api-client-react";
@@ -14,6 +16,18 @@ export default function HomeownerOrder() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const createOrder = useCreateRefillOrder();
+  // How many cylinders of each size the linked supplier can deliver.
+  const { data: stock } = useQuery({
+    queryKey: ["homeowner-stock"],
+    refetchInterval: 10000,
+    queryFn: async (): Promise<Record<string, number>> => {
+      const { value } = await Preferences.get({ key: "authToken" });
+      const res = await fetch("/api/homeowner/stock", { headers: value ? { Authorization: `Bearer ${value}` } : {} });
+      if (!res.ok) throw new Error("Could not load stock");
+      return res.json();
+    },
+  });
+  const isSoldOut = (kg: number) => stock?.[String(kg)] === 0;
   const { data: supplier } = useGetMySupplier();
 
   const [deliveryType, setDeliveryType] = useState<"standard" | "express" | "emergency">("standard");
@@ -135,14 +149,21 @@ export default function HomeownerOrder() {
               <button
                 key={c.kg}
                 type="button"
+                disabled={isSoldOut(c.kg)}
                 onClick={() => setVolume(String(c.kg))}
-                className={`rounded-xl border-2 p-3 text-center ${volumeNum === c.kg ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-[var(--color-on-primary)]" : "border-[var(--color-outline-variant)] text-[var(--color-on-surface)]"}`}
+                className={`rounded-xl border-2 p-3 text-center disabled:opacity-50 disabled:line-through ${volumeNum === c.kg ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-[var(--color-on-primary)]" : "border-[var(--color-outline-variant)] text-[var(--color-on-surface)]"}`}
               >
                 <span className="block text-lg font-mono font-bold">{c.kg} kg</span>
                 <span className="block text-xs">{c.use}</span>
+                {isSoldOut(c.kg) && <span className="block text-xs font-bold text-[var(--color-error)]">Sold out</span>}
               </button>
             ))}
           </div>
+          {[12, 15, 45].some(isSoldOut) && (
+            <p className="text-sm text-[var(--color-error)]">
+              {[12, 15, 45].every(isSoldOut) ? "All sizes are sold out. Please wait until your supplier restocks." : "Some sizes are sold out. Please wait for restocking or choose another size."}
+            </p>
+          )}
         </div>
 
         <div className="space-y-3">
@@ -178,7 +199,7 @@ export default function HomeownerOrder() {
 
         <Button 
           type="submit" 
-          disabled={createOrder.isPending || volumeNum <= 0 || !supplier} 
+          disabled={createOrder.isPending || volumeNum <= 0 || !supplier || isSoldOut(volumeNum)} 
           className="w-full h-14 text-lg bg-[var(--color-primary)] hover:bg-[var(--color-primary-container)] text-[var(--color-on-primary)] shadow-md"
         >
           {createOrder.isPending ? "Processing..." : `Place Order — Rs ${total.toFixed(2)}`}

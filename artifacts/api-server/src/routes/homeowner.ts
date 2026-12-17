@@ -2,6 +2,7 @@ import { Router } from "express";
 import { eq, and, isNull, desc, inArray } from "drizzle-orm";
 import { db, devicesTable, sensorReadingsTable, alertsTable, refillOrdersTable, supplierCustomersTable, usersTable } from "@workspace/db";
 import { requireAuth } from "../lib/auth.js";
+import { availableStock } from "../lib/stock.js";
 import { computeTankPercent, isTankLow } from "../lib/tankLevel.js";
 
 const router = Router();
@@ -27,6 +28,12 @@ async function pickActiveDevice(userId: number) {
   const device = newest ? (devices.find((d) => d.id === newest.deviceId) ?? devices[0]) : devices[0];
   return { device, latest: newest };
 }
+
+router.get("/homeowner/stock", requireAuth, async (req, res): Promise<void> => {
+  const user = (req as any).user;
+  const [link] = await db.select().from(supplierCustomersTable).where(eq(supplierCustomersTable.homeownerId, user.id));
+  res.json(link ? await availableStock(link.supplierId) : {});
+});
 
 router.get("/homeowner/supplier", requireAuth, async (req, res): Promise<void> => {
   const user = (req as any).user;
