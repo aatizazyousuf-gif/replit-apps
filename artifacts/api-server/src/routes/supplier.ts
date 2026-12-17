@@ -156,6 +156,13 @@ router.post("/supplier/dispatches", requireAuth, async (req, res): Promise<void>
   // A supplier may only dispatch orders that were assigned to them.
   const [order] = await db.select().from(refillOrdersTable).where(eq(refillOrdersTable.id, parsed.data.orderId));
   if (!order || order.supplierId !== user.id) { res.status(404).json({ error: "Order not found" }); return; }
+  // Only an order with no active dispatch can be dispatched.
+  const previous = await db.select().from(dispatchesTable).where(eq(dispatchesTable.orderId, order.id));
+  const hasActive = previous.some((d) => d.status !== "cancelled");
+  if (hasActive || (order.status !== "pending" && order.status !== "dispatched")) {
+    res.status(400).json({ error: "This order cannot be dispatched" });
+    return;
+  }
   const [dispatch] = await db.insert(dispatchesTable).values({
     supplierId: user.id,
     orderId: parsed.data.orderId,
@@ -166,7 +173,7 @@ router.post("/supplier/dispatches", requireAuth, async (req, res): Promise<void>
   }).returning();
 
   // Update the order status to dispatched
-  await db.update(refillOrdersTable).set({ status: "dispatched", supplierId: user.id }).where(eq(refillOrdersTable.id, parsed.data.orderId));
+  await db.update(refillOrdersTable).set({ status: "dispatched", supplierId: user.id, driverName: parsed.data.driverName ?? null }).where(eq(refillOrdersTable.id, parsed.data.orderId));
 
   res.status(201).json({ ...dispatch, customerName: null, address: null });
 });
@@ -183,6 +190,14 @@ router.patch("/supplier/dispatches/:id", requireAuth, async (req, res): Promise<
   if (parsed.data.driverName !== undefined) updates.driverName = parsed.data.driverName;
   if (parsed.data.truckNumber !== undefined) updates.truckNumber = parsed.data.truckNumber;
   if (parsed.data.notes !== undefined) updates.notes = parsed.data.notes;
+  const [current] = await db.select().from(dispatchesTable).where(and(eq(dispatchesTable.id, id), eq(dispatchesTable.supplierId, user.id)));
+  if (!current) { res.status(404).json({ error: "Not found" }); return; }
+  // Allowed steps: pending -> en_route -> delivered, or cancel before delivery.
+  const NEXT: Record<string, string[]> = { pending: ["en_route", "cancelled"], en_route: ["delivered", "cancelled"] };
+  if (parsed.data.status !== undefined && !(NEXT[current.status] ?? []).includes(parsed.data.status)) {
+    res.status(400).json({ error: "That status change is not allowed" });
+    return;
+  }
   const [dispatch] = await db.update(dispatchesTable).set(updates).where(and(eq(dispatchesTable.id, id), eq(dispatchesTable.supplierId, user.id))).returning();
   if (!dispatch) { res.status(404).json({ error: "Not found" }); return; }
 
@@ -191,6 +206,14 @@ router.patch("/supplier/dispatches/:id", requireAuth, async (req, res): Promise<
     await db.update(refillOrdersTable).set({ status: "en_route" }).where(eq(refillOrdersTable.id, dispatch.orderId));
   } else if (parsed.data.status === "delivered") {
     await db.update(refillOrdersTable).set({ status: "delivered" }).where(eq(refillOrdersTable.id, dispatch.orderId));
+  }
+
+  if (parsed.data.status === "cancelled") {
+    // Put the order back in the queue so it can be dispatched again.
+    await db.update(refillOrdersTable).set({ status: "pending", driverName: null }).where(eq(refillOrdersTable.id, dispatch.orderId));
+  }
+  if (parsed.data.driverName !== undefined) {
+    await db.update(refillOrdersTable).set({ driverName: parsed.data.driverName }).where(eq(refillOrdersTable.id, dispatch.orderId));
   }
 
   res.json({ ...dispatch, customerName: null, address: null });
