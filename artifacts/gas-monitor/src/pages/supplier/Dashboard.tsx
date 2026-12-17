@@ -43,7 +43,7 @@ export default function SupplierDashboard() {
           <Card className="bg-[var(--color-surface-container-lowest)] p-4 border border-[var(--color-outline-variant)] shadow-sm bg-gradient-to-br from-[var(--color-surface-container-lowest)] to-[var(--color-surface-container)]">
             <span className="material-icons text-emerald-600 mb-2 block">payments</span>
             <div className="text-2xl font-bold font-mono text-[var(--color-on-surface)]">
-              {isLoading ? <Skeleton className="h-8 w-20" /> : `$${(data?.monthlyRevenue ?? 0).toLocaleString()}`}
+              {isLoading ? <Skeleton className="h-8 w-20" /> : `Rs ${(data?.monthlyRevenue ?? 0).toLocaleString()}`}
             </div>
             <div className="text-xs font-medium text-[var(--color-on-surface-variant)] uppercase mt-1">Monthly Rev</div>
           </Card>
@@ -68,7 +68,7 @@ export default function SupplierDashboard() {
                       {order.deliveryType === 'emergency' && <StatusBadge label="Emergency" variant="error" />}
                       {order.deliveryType === 'express' && <StatusBadge label="Express" variant="info" />}
                     </div>
-                    <p className="text-xs text-[var(--color-on-surface-variant)]">{order.volumeGallons} gal • {format(new Date(order.createdAt), 'MMM d, h:mm a')}</p>
+                    <p className="text-xs text-[var(--color-on-surface-variant)]">{order.volumeGallons} kg • {format(new Date(order.createdAt), 'MMM d, h:mm a')}</p>
                   </div>
                   <div className="flex flex-col items-end gap-2">
                     <StatusBadge label={order.status.replace('_', ' ')} variant={order.status === 'pending' ? 'warning' : 'neutral'} />

@@ -6,12 +6,18 @@ import { requireAuth } from "../lib/auth.js";
 
 const DELIVERY_FEES: Record<string, number> = {
   standard: 0,
-  express: 15,
-  emergency: 45,
+  express: 150,
+  emergency: 450,
 };
-const PRICE_PER_GALLON = 2.80;
+// Placeholder rates in rupees. The volumeGallons field now holds KILOGRAMS
+// (old name kept so the database does not need changing).
+const PRICE_PER_KG = 250;
+const INSPECTION_FEE = 50;
+
+import { notifyUser } from "../lib/notify.js";
 
 const router = Router();
+const ACTIVE = ["pending", "dispatched", "en_route"];
 
 router.get("/refill-orders", requireAuth, async (req, res): Promise<void> => {
   const user = (req as any).user;
@@ -31,9 +37,14 @@ router.post("/refill-orders", requireAuth, async (req, res): Promise<void> => {
   const [link] = await db.select().from(supplierCustomersTable).where(eq(supplierCustomersTable.homeownerId, user.id));
   if (!link) { res.status(400).json({ error: "No supplier linked" }); return; }
 
+  const mine = await db.select().from(refillOrdersTable).where(eq(refillOrdersTable.homeownerId, user.id));
+  if (mine.some((o) => ACTIVE.includes(o.status))) { res.status(400).json({ error: "You already have an active order" }); return; }
+  const kg = parsed.data.volumeGallons;
+  if (!(kg >= 1 && kg <= 50)) { res.status(400).json({ error: "Order between 1 and 50 kg" }); return; }
+
   const deliveryFee = DELIVERY_FEES[parsed.data.deliveryType] ?? 0;
-  const basePrice = parsed.data.volumeGallons * PRICE_PER_GALLON;
-  const totalPrice = basePrice + deliveryFee + 5; // $5 safety inspection fee
+  const basePrice = kg * PRICE_PER_KG;
+  const totalPrice = basePrice + deliveryFee + INSPECTION_FEE;
 
   const [order] = await db.insert(refillOrdersTable).values({
     homeownerId: user.id,
@@ -46,6 +57,7 @@ router.post("/refill-orders", requireAuth, async (req, res): Promise<void> => {
     status: "pending",
   }).returning();
 
+  await notifyUser(link.supplierId, "New refill order", `Order #${order!.id}: ${kg} kg, ${parsed.data.deliveryType} delivery.`);
   res.status(201).json(order);
 });
 
@@ -82,6 +94,10 @@ router.patch("/refill-orders/:id", requireAuth, async (req, res): Promise<void> 
 
   const [order] = await db.update(refillOrdersTable).set(updates).where(eq(refillOrdersTable.id, id)).returning();
   if (!order) { res.status(404).json({ error: "Not found" }); return; }
+  if (isCancel && order.supplierId != null) {
+    const other = user.id === order.homeownerId ? order.supplierId : order.homeownerId;
+    await notifyUser(other, "Order cancelled", `Order #${order.id} was cancelled.`);
+  }
   res.json(order);
 });
 

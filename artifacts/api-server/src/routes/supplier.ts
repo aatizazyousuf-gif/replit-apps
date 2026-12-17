@@ -1,9 +1,12 @@
 import { Router } from "express";
-import { eq, and, desc, gte } from "drizzle-orm";
+import { eq, and, desc, sql, gte } from "drizzle-orm";
 import { db, supplierCustomersTable, usersTable, devicesTable, sensorReadingsTable, inventoryTable, dispatchesTable, refillOrdersTable } from "@workspace/db";
 import { LinkCustomerBody, CreateInventoryItemBody, UpdateInventoryItemBody, CreateDispatchBody, UpdateDispatchBody } from "@workspace/api-zod";
 import { requireAuth } from "../lib/auth.js";
 import { computeTankPercent } from "../lib/tankLevel.js";
+
+import { notifyUser } from "../lib/notify.js";
+import { applyGasWeight } from "../lib/tankLevel.js";
 
 const router = Router();
 
@@ -175,6 +178,8 @@ router.post("/supplier/dispatches", requireAuth, async (req, res): Promise<void>
   // Update the order status to dispatched
   await db.update(refillOrdersTable).set({ status: "dispatched", supplierId: user.id, driverName: parsed.data.driverName ?? null }).where(eq(refillOrdersTable.id, parsed.data.orderId));
 
+  await notifyUser(order.homeownerId, "Order dispatched", `Order #${order.id} has been dispatched. Driver: ${parsed.data.driverName ?? "to be confirmed"}.`);
+
   res.status(201).json({ ...dispatch, customerName: null, address: null });
 });
 
@@ -216,6 +221,32 @@ router.patch("/supplier/dispatches/:id", requireAuth, async (req, res): Promise<
     await db.update(refillOrdersTable).set({ driverName: parsed.data.driverName }).where(eq(refillOrdersTable.id, dispatch.orderId));
   }
 
+  const status = parsed.data.status;
+  const [order] = await db.select().from(refillOrdersTable).where(eq(refillOrdersTable.id, dispatch.orderId));
+  if (order && status === "delivered") {
+    // Delivery time (ISO text), used for monthly revenue.
+    await db.update(refillOrdersTable).set({ estimatedArrival: new Date().toISOString() }).where(eq(refillOrdersTable.id, order.id));
+
+    // Take one unit out of the stock item the supplier chose.
+    const inventoryId = Number(req.body?.inventoryId);
+    if (Number.isInteger(inventoryId) && inventoryId > 0) {
+      await db.update(inventoryTable)
+        .set({ quantityAvailable: sql`greatest(${inventoryTable.quantityAvailable} - 1, 0)`, updatedAt: new Date() })
+        .where(and(eq(inventoryTable.id, inventoryId), eq(inventoryTable.supplierId, user.id)));
+    }
+
+    // Add the delivered kilograms to the homeowner's tank, up to its capacity.
+    const devices = await db.select().from(devicesTable).where(eq(devicesTable.userId, order.homeownerId));
+    const tank = devices.find((d) => d.tankCapacityKg != null);
+    if (tank?.tankCapacityKg != null) {
+      const newKg = Math.min(tank.tankCapacityKg, (tank.gasWeightKg ?? 0) + order.volumeGallons);
+      await applyGasWeight(tank.id, { gasWeightKg: newKg, source: "manual" });
+    }
+  }
+  if (order && status) {
+    await notifyUser(order.homeownerId, "Order update", `Order #${order.id} is now ${status === "cancelled" ? "waiting for a new dispatch" : status.replace("_", " ")}.`);
+  }
+
   res.json({ ...dispatch, customerName: null, address: null });
 });
 
@@ -240,7 +271,7 @@ router.get("/supplier/summary", requireAuth, async (req, res): Promise<void> => 
   const startOfMonth = new Date();
   startOfMonth.setDate(1); startOfMonth.setHours(0, 0, 0, 0);
   const deliveredOrders = await db.select().from(refillOrdersTable).where(
-    and(eq(refillOrdersTable.supplierId, user.id), eq(refillOrdersTable.status, "delivered"), gte(refillOrdersTable.createdAt, startOfMonth))
+    and(eq(refillOrdersTable.supplierId, user.id), eq(refillOrdersTable.status, "delivered"), gte(refillOrdersTable.estimatedArrival, startOfMonth.toISOString()))
   );
   const monthlyRevenue = deliveredOrders.reduce((sum, o) => sum + o.totalPrice, 0);
 
@@ -277,7 +308,7 @@ router.get("/supplier/analytics/revenue", requireAuth, async (req, res): Promise
     months[key] = { revenue: 0, orders: 0 };
   }
   for (const order of orders) {
-    const d = new Date(order.createdAt);
+    const d = new Date(order.estimatedArrival ?? order.createdAt);
     const key = d.toLocaleString("default", { month: "short", year: "2-digit" });
     if (months[key]) {
       months[key].revenue += order.totalPrice;

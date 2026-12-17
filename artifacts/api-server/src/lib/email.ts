@@ -15,7 +15,7 @@ import { eq } from "drizzle-orm";
 //        EMAIL_FROM      - the email address alerts should be sent from
 //                          (Brevo lets you send from your own address once
 //                          you verify it under Senders, Domains & Dedicated IPs)
-async function sendEmail(to: string, subject: string, text: string): Promise<void> {
+export async function sendEmail(to: string, subject: string, text: string): Promise<void> {
   const apiKey = process.env.BREVO_API_KEY;
   const from = process.env.EMAIL_FROM;
   if (!apiKey || !from) {

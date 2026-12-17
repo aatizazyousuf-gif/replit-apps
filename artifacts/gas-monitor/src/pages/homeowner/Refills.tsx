@@ -124,7 +124,7 @@ export default function HomeownerRefills() {
                       </div>
                     </div>
                     <div className="text-right">
-                      <p className="font-bold font-mono text-[var(--color-on-surface)]">${order.totalPrice.toFixed(2)}</p>
+                      <p className="font-bold font-mono text-[var(--color-on-surface)]">Rs {order.totalPrice.toFixed(2)}</p>
                       <StatusBadge 
                         label={order.status} 
                         variant={order.status === 'delivered' ? 'safe' : 'error'} 

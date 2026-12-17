@@ -17,20 +17,20 @@ export default function HomeownerOrder() {
   const { data: supplier } = useGetMySupplier();
 
   const [deliveryType, setDeliveryType] = useState<"standard" | "express" | "emergency">("standard");
-  const [volume, setVolume] = useState("100");
+  const [volume, setVolume] = useState("10");
   const [notes, setNotes] = useState("");
 
-  const basePricePerGallon = 2.80;
+  const basePricePerKg = 250;
   const fees = {
     standard: 0,
-    express: 15,
-    emergency: 45
+    express: 150,
+    emergency: 450
   };
 
   const volumeNum = parseFloat(volume) || 0;
-  const subtotal = volumeNum * basePricePerGallon;
+  const subtotal = volumeNum * basePricePerKg;
   const deliveryFee = fees[deliveryType];
-  const inspectionFee = 5;
+  const inspectionFee = 50;
   const total = subtotal + deliveryFee + inspectionFee;
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -51,8 +51,8 @@ export default function HomeownerOrder() {
           toast({ title: "Order Placed", description: "Your refill order has been received." });
           setLocation("/refills");
         },
-        onError: () => {
-          toast({ title: "Order Failed", description: "Could not place order. Try again.", variant: "destructive" });
+        onError: (error) => {
+          toast({ title: "Order Failed", description: String((error as Error)?.message ?? "Could not place order."), variant: "destructive" });
         }
       }
     );
@@ -105,7 +105,7 @@ export default function HomeownerOrder() {
                     <p className="text-xs text-[var(--color-on-surface-variant)]">Next business day</p>
                   </div>
                 </div>
-                <span className="font-mono font-semibold">+$15</span>
+                <span className="font-mono font-semibold">+Rs 150</span>
               </div>
             </Label>
 
@@ -121,7 +121,7 @@ export default function HomeownerOrder() {
                     <p className="text-xs text-[var(--color-on-surface-variant)]">Same day / Within hours</p>
                   </div>
                 </div>
-                <span className="font-mono font-semibold">+$45</span>
+                <span className="font-mono font-semibold">+Rs 450</span>
               </div>
             </Label>
             
@@ -129,11 +129,11 @@ export default function HomeownerOrder() {
         </div>
 
         <div className="space-y-3">
-          <Label className="text-sm font-semibold text-[var(--color-on-surface)]">Volume (Gallons)</Label>
+          <Label className="text-sm font-semibold text-[var(--color-on-surface)]">Amount (kg)</Label>
           <Input 
             type="number" 
-            min="10" 
-            max="1000" 
+            min="1" 
+            max="50" 
             value={volume} 
             onChange={(e) => setVolume(e.target.value)}
             className="text-lg font-mono font-bold bg-[var(--color-surface-container-lowest)]"
@@ -153,20 +153,20 @@ export default function HomeownerOrder() {
         <Card className="bg-[var(--color-surface-container-high)] p-4 border border-[var(--color-outline-variant)]">
           <div className="space-y-2 text-sm">
             <div className="flex justify-between text-[var(--color-on-surface-variant)]">
-              <span>Subtotal ({volumeNum} gal)</span>
-              <span className="font-mono">${subtotal.toFixed(2)}</span>
+              <span>Subtotal ({volumeNum} kg)</span>
+              <span className="font-mono">Rs {subtotal.toFixed(2)}</span>
             </div>
             <div className="flex justify-between text-[var(--color-on-surface-variant)]">
               <span>Delivery Fee</span>
-              <span className="font-mono">${deliveryFee.toFixed(2)}</span>
+              <span className="font-mono">Rs {deliveryFee.toFixed(2)}</span>
             </div>
             <div className="flex justify-between text-[var(--color-on-surface-variant)]">
               <span>Safety Inspection Fee</span>
-              <span className="font-mono">${inspectionFee.toFixed(2)}</span>
+              <span className="font-mono">Rs {inspectionFee.toFixed(2)}</span>
             </div>
             <div className="border-t border-[var(--color-outline-variant)] pt-2 mt-2 flex justify-between font-bold text-lg text-[var(--color-on-surface)]">
               <span>Total</span>
-              <span className="font-mono">${total.toFixed(2)}</span>
+              <span className="font-mono">Rs {total.toFixed(2)}</span>
             </div>
           </div>
         </Card>
@@ -176,7 +176,7 @@ export default function HomeownerOrder() {
           disabled={createOrder.isPending || volumeNum <= 0 || !supplier} 
           className="w-full h-14 text-lg bg-[var(--color-primary)] hover:bg-[var(--color-primary-container)] text-[var(--color-on-primary)] shadow-md"
         >
-          {createOrder.isPending ? "Processing..." : `Place Order — $${total.toFixed(2)}`}
+          {createOrder.isPending ? "Processing..." : `Place Order — Rs ${total.toFixed(2)}`}
         </Button>
         
       </form>

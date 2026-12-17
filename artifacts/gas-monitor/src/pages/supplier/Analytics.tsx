@@ -50,7 +50,7 @@ export default function SupplierAnalytics() {
                   <RechartsTooltip 
                     contentStyle={{ backgroundColor: "var(--color-surface-container-highest)", border: "1px solid var(--color-outline-variant)", borderRadius: "8px", fontSize: "12px", fontFamily: "var(--font-mono)" }}
                     cursor={{ fill: 'var(--color-surface-container-low)' }}
-                    formatter={(value: number) => [`$${value.toFixed(2)}`, 'Revenue']}
+                    formatter={(value: number) => [`Rs ${value.toFixed(2)}`, 'Revenue']}
                   />
                   <Bar dataKey="revenue" fill="var(--color-primary)" radius={[4, 4, 0, 0]} maxBarSize={40} />
                 </BarChart>

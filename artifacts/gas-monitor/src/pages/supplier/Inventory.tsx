@@ -172,7 +172,7 @@ export default function SupplierInventory() {
                     </div>
                     <div className="bg-[var(--color-surface-container)] rounded-lg p-3">
                       <p className="text-xs font-medium text-[var(--color-on-surface-variant)] uppercase mb-1">Price</p>
-                      <p className="text-xl font-bold font-mono text-[var(--color-on-surface)]">${item.pricePerUnit?.toFixed(2) || 'N/A'}</p>
+                      <p className="text-xl font-bold font-mono text-[var(--color-on-surface)]">Rs {item.pricePerUnit?.toFixed(2) || 'N/A'}</p>
                     </div>
                   </div>
                 )}

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { AppLayout } from "@/layouts/Layout";
-import { useGetDispatches, useGetRefillOrders, getGetRefillOrdersQueryKey, useCreateDispatch, useUpdateDispatch, getGetDispatchesQueryKey } from "@workspace/api-client-react";
+import { useGetDispatches, useGetInventory, useGetRefillOrders, getGetRefillOrdersQueryKey, useCreateDispatch, useUpdateDispatch, getGetDispatchesQueryKey } from "@workspace/api-client-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,6 +21,8 @@ export default function SupplierDispatch() {
   const { data: dispatches, isLoading } = useGetDispatches();
   const { data: orders } = useGetRefillOrders({ query: { queryKey: getGetRefillOrdersQueryKey(), refetchInterval: 10000 } });
   const pendingOrders = orders?.filter((o) => o.status === "pending") ?? [];
+  const { data: stock } = useGetInventory();
+  const [stockId, setStockId] = useState("");
   const createMutation = useCreateDispatch();
   const updateMutation = useUpdateDispatch();
   const queryClient = useQueryClient();
@@ -53,7 +55,7 @@ export default function SupplierDispatch() {
 
   const updateStatus = (id: number, status: "pending" | "en_route" | "delivered" | "cancelled") => {
     updateMutation.mutate(
-      { id, data: { status } },
+      { id, data: { status, ...(status === "delivered" && stockId ? { inventoryId: Number(stockId) } : {}) } },
       {
         onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: getGetDispatchesQueryKey() });
@@ -71,7 +73,7 @@ export default function SupplierDispatch() {
             <h2 className="text-lg font-bold text-[var(--color-on-surface)]">Pending Orders</h2>
             {pendingOrders.map((o) => (
               <Card key={o.id} className="p-3 flex items-center justify-between">
-                <span className="text-sm">Order #{o.id} · {o.volumeGallons} gal · {o.deliveryType}</span>
+                <span className="text-sm">Order #{o.id} · {o.volumeGallons} kg · {o.deliveryType}</span>
                 <Button size="sm" onClick={() => { setNewDispatch((n) => ({ ...n, orderId: String(o.id) })); setIsDialogOpen(true); }}>Dispatch</Button>
               </Card>
             ))}
@@ -173,6 +175,14 @@ export default function SupplierDispatch() {
                       >
                         Start Route
                       </Button>
+                    )}
+                    {dispatch.status === 'en_route' && (
+                      <select value={stockId} onChange={(e) => setStockId(e.target.value)} className="flex-1 rounded-md border border-[var(--color-outline-variant)] bg-[var(--color-surface)] text-sm">
+                        <option value="">Cylinder used…</option>
+                        {stock?.map((item) => (
+                          <option key={item.id} value={item.id}>{item.cylinderType} ({item.quantityAvailable})</option>
+                        ))}
+                      </select>
                     )}
                     {dispatch.status === 'en_route' && (
                       <Button 
