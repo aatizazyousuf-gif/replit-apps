@@ -17,7 +17,7 @@ export default function HomeownerOrder() {
   const { data: supplier } = useGetMySupplier();
 
   const [deliveryType, setDeliveryType] = useState<"standard" | "express" | "emergency">("standard");
-  const [volume, setVolume] = useState("10");
+  const [volume, setVolume] = useState("12");
   const [notes, setNotes] = useState("");
 
   const basePricePerKg = 250;
@@ -129,15 +129,20 @@ export default function HomeownerOrder() {
         </div>
 
         <div className="space-y-3">
-          <Label className="text-sm font-semibold text-[var(--color-on-surface)]">Amount (kg)</Label>
-          <Input 
-            type="number" 
-            min="1" 
-            max="50" 
-            value={volume} 
-            onChange={(e) => setVolume(e.target.value)}
-            className="text-lg font-mono font-bold bg-[var(--color-surface-container-lowest)]"
-          />
+          <Label className="text-sm font-semibold text-[var(--color-on-surface)]">Choose Cylinder</Label>
+          <div className="grid grid-cols-3 gap-2">
+            {[{ kg: 12, use: "Residential" }, { kg: 15, use: "Residential" }, { kg: 45, use: "Commercial" }].map((c) => (
+              <button
+                key={c.kg}
+                type="button"
+                onClick={() => setVolume(String(c.kg))}
+                className={`rounded-xl border-2 p-3 text-center ${volumeNum === c.kg ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-[var(--color-on-primary)]" : "border-[var(--color-outline-variant)] text-[var(--color-on-surface)]"}`}
+              >
+                <span className="block text-lg font-mono font-bold">{c.kg} kg</span>
+                <span className="block text-xs">{c.use}</span>
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="space-y-3">

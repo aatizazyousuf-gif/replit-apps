@@ -14,6 +14,7 @@ const DELIVERY_FEES: Record<string, number> = {
 const PRICE_PER_KG = 250;
 const INSPECTION_FEE = 50;
 
+import { CYLINDER_SIZES, stockRows } from "../lib/stock.js";
 import { notifyUser } from "../lib/notify.js";
 
 const router = Router();
@@ -40,7 +41,12 @@ router.post("/refill-orders", requireAuth, async (req, res): Promise<void> => {
   const mine = await db.select().from(refillOrdersTable).where(eq(refillOrdersTable.homeownerId, user.id));
   if (mine.some((o) => ACTIVE.includes(o.status))) { res.status(400).json({ error: "You already have an active order" }); return; }
   const kg = parsed.data.volumeGallons;
-  if (!(kg >= 1 && kg <= 50)) { res.status(400).json({ error: "Order between 1 and 50 kg" }); return; }
+  if (!CYLINDER_SIZES.includes(kg)) { res.status(400).json({ error: "Choose a 12, 15 or 45 kg cylinder" }); return; }
+  // The supplier needs a cylinder that is not already promised to another order.
+  const inStock = (await stockRows(link.supplierId, kg)).reduce((n, r) => n + r.quantityAvailable, 0);
+  const supplierOrders = await db.select().from(refillOrdersTable).where(eq(refillOrdersTable.supplierId, link.supplierId));
+  const reserved = supplierOrders.filter((o) => ACTIVE.includes(o.status) && o.volumeGallons === kg).length;
+  if (inStock - reserved < 1) { res.status(400).json({ error: `Your supplier has no ${kg} kg cylinder in stock` }); return; }
 
   const deliveryFee = DELIVERY_FEES[parsed.data.deliveryType] ?? 0;
   const basePrice = kg * PRICE_PER_KG;

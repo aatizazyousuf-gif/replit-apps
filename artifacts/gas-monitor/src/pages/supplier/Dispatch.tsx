@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { AppLayout } from "@/layouts/Layout";
-import { useGetDispatches, useGetInventory, useGetRefillOrders, getGetRefillOrdersQueryKey, useCreateDispatch, useUpdateDispatch, getGetDispatchesQueryKey } from "@workspace/api-client-react";
+import { useGetDispatches, useGetRefillOrders, getGetRefillOrdersQueryKey, useCreateDispatch, useUpdateDispatch, getGetDispatchesQueryKey } from "@workspace/api-client-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,8 +21,6 @@ export default function SupplierDispatch() {
   const { data: dispatches, isLoading } = useGetDispatches();
   const { data: orders } = useGetRefillOrders({ query: { queryKey: getGetRefillOrdersQueryKey(), refetchInterval: 10000 } });
   const pendingOrders = orders?.filter((o) => o.status === "pending") ?? [];
-  const { data: stock } = useGetInventory();
-  const [stockId, setStockId] = useState("");
   const createMutation = useCreateDispatch();
   const updateMutation = useUpdateDispatch();
   const queryClient = useQueryClient();
@@ -55,8 +53,11 @@ export default function SupplierDispatch() {
 
   const updateStatus = (id: number, status: "pending" | "en_route" | "delivered" | "cancelled") => {
     updateMutation.mutate(
-      { id, data: { status, ...(status === "delivered" && stockId ? { inventoryId: Number(stockId) } : {}) } },
+      { id, data: { status } },
       {
+        onError: (error) => {
+          toast({ title: "Could not update", description: String((error as Error).message), variant: "destructive" });
+        },
         onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: getGetDispatchesQueryKey() });
           queryClient.invalidateQueries({ queryKey: getGetRefillOrdersQueryKey() });
@@ -175,14 +176,6 @@ export default function SupplierDispatch() {
                       >
                         Start Route
                       </Button>
-                    )}
-                    {dispatch.status === 'en_route' && (
-                      <select value={stockId} onChange={(e) => setStockId(e.target.value)} className="flex-1 rounded-md border border-[var(--color-outline-variant)] bg-[var(--color-surface)] text-sm">
-                        <option value="">Cylinder used…</option>
-                        {stock?.map((item) => (
-                          <option key={item.id} value={item.id}>{item.cylinderType} ({item.quantityAvailable})</option>
-                        ))}
-                      </select>
                     )}
                     {dispatch.status === 'en_route' && (
                       <Button 

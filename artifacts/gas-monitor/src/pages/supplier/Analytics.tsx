@@ -46,7 +46,7 @@ export default function SupplierAnalytics() {
                 <BarChart data={data} margin={{ top: 10, right: 0, left: -20, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--color-outline-variant)" opacity={0.5} />
                   <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--color-on-surface-variant)" }} dy={10} />
-                  <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--color-on-surface-variant)", fontFamily: "var(--font-mono)" }} tickFormatter={(val) => `$${val}`} />
+                  <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--color-on-surface-variant)", fontFamily: "var(--font-mono)" }} tickFormatter={(val) => `Rs ${val}`} />
                   <RechartsTooltip 
                     contentStyle={{ backgroundColor: "var(--color-surface-container-highest)", border: "1px solid var(--color-outline-variant)", borderRadius: "8px", fontSize: "12px", fontFamily: "var(--font-mono)" }}
                     cursor={{ fill: 'var(--color-surface-container-low)' }}

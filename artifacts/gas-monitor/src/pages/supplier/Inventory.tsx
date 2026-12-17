@@ -96,11 +96,16 @@ export default function SupplierInventory() {
             <form onSubmit={handleAdd} className="space-y-4 pt-2">
               <div className="space-y-2">
                 <Label>Cylinder Type</Label>
-                <Input
-                  value={newCylinderType}
-                  onChange={(e) => setNewCylinderType(e.target.value)}
-                  placeholder="e.g. 20lb Propane Tank"
-                />
+                <select
+                    value={newCylinderType}
+                    onChange={(e) => setNewCylinderType(e.target.value)}
+                    className="w-full h-10 rounded-md border border-[var(--color-outline-variant)] bg-[var(--color-surface)] px-3 text-sm"
+                  >
+                    <option value="">Choose size…</option>
+                    <option value="12 kg">12 kg (Residential)</option>
+                    <option value="15 kg">15 kg (Residential)</option>
+                    <option value="45 kg">45 kg (Commercial)</option>
+                  </select>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-2">

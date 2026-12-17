@@ -5,6 +5,7 @@ import { LinkCustomerBody, CreateInventoryItemBody, UpdateInventoryItemBody, Cre
 import { requireAuth } from "../lib/auth.js";
 import { computeTankPercent } from "../lib/tankLevel.js";
 
+import { CYLINDER_SIZES, stockRows } from "../lib/stock.js";
 import { notifyUser } from "../lib/notify.js";
 import { applyGasWeight } from "../lib/tankLevel.js";
 
@@ -203,6 +204,16 @@ router.patch("/supplier/dispatches/:id", requireAuth, async (req, res): Promise<
     res.status(400).json({ error: "That status change is not allowed" });
     return;
   }
+  // Delivery takes one matching cylinder from stock, so there must be one.
+  let stockId: number | null = null;
+  if (parsed.data.status === "delivered") {
+    const [o] = await db.select().from(refillOrdersTable).where(eq(refillOrdersTable.id, current.orderId));
+    if (o && CYLINDER_SIZES.includes(o.volumeGallons)) {
+      const row = (await stockRows(user.id, o.volumeGallons)).find((r) => r.quantityAvailable > 0);
+      if (!row) { res.status(400).json({ error: `No ${o.volumeGallons} kg cylinder in your inventory` }); return; }
+      stockId = row.id;
+    }
+  }
   const [dispatch] = await db.update(dispatchesTable).set(updates).where(and(eq(dispatchesTable.id, id), eq(dispatchesTable.supplierId, user.id))).returning();
   if (!dispatch) { res.status(404).json({ error: "Not found" }); return; }
 
@@ -227,20 +238,18 @@ router.patch("/supplier/dispatches/:id", requireAuth, async (req, res): Promise<
     // Delivery time (ISO text), used for monthly revenue.
     await db.update(refillOrdersTable).set({ estimatedArrival: new Date().toISOString() }).where(eq(refillOrdersTable.id, order.id));
 
-    // Take one unit out of the stock item the supplier chose.
-    const inventoryId = Number(req.body?.inventoryId);
-    if (Number.isInteger(inventoryId) && inventoryId > 0) {
+    // Take the delivered cylinder out of stock.
+    if (stockId != null) {
       await db.update(inventoryTable)
         .set({ quantityAvailable: sql`greatest(${inventoryTable.quantityAvailable} - 1, 0)`, updatedAt: new Date() })
-        .where(and(eq(inventoryTable.id, inventoryId), eq(inventoryTable.supplierId, user.id)));
+        .where(eq(inventoryTable.id, stockId));
     }
 
-    // Add the delivered kilograms to the homeowner's tank, up to its capacity.
+    // The delivered cylinder replaces the old one: full, with its own capacity.
     const devices = await db.select().from(devicesTable).where(eq(devicesTable.userId, order.homeownerId));
-    const tank = devices.find((d) => d.tankCapacityKg != null);
-    if (tank?.tankCapacityKg != null) {
-      const newKg = Math.min(tank.tankCapacityKg, (tank.gasWeightKg ?? 0) + order.volumeGallons);
-      await applyGasWeight(tank.id, { gasWeightKg: newKg, source: "manual" });
+    const tank = devices.find((d) => d.tankCapacityKg != null) ?? devices[0];
+    if (tank && CYLINDER_SIZES.includes(order.volumeGallons)) {
+      await applyGasWeight(tank.id, { gasWeightKg: order.volumeGallons, tankCapacityKg: order.volumeGallons, source: "manual" });
     }
   }
   if (order && status) {
