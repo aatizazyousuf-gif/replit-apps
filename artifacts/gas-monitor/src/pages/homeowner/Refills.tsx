@@ -1,6 +1,6 @@
 import React from "react";
 import { AppLayout } from "@/layouts/Layout";
-import { useGetRefillOrders, getGetRefillOrdersQueryKey } from "@workspace/api-client-react";
+import { useGetRefillOrders, getGetRefillOrdersQueryKey, useUpdateRefillOrder } from "@workspace/api-client-react";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -8,7 +8,8 @@ import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 
 export default function HomeownerRefills() {
-  const { data: orders, isLoading } = useGetRefillOrders();
+  const { data: orders, isLoading, refetch } = useGetRefillOrders();
+  const updateOrder = useUpdateRefillOrder();
 
   const activeOrders = orders?.filter(o => o.status !== "delivered" && o.status !== "cancelled") || [];
   const pastOrders = orders?.filter(o => o.status === "delivered" || o.status === "cancelled") || [];
@@ -87,6 +88,16 @@ export default function HomeownerRefills() {
                             </div>
                           )}
                         </div>
+                      )}
+                      {order.status === "pending" && (
+                        <button
+                          type="button"
+                          className="mt-3 text-xs font-semibold text-[var(--color-error)]"
+                          disabled={updateOrder.isPending}
+                          onClick={() => updateOrder.mutate({ id: order.id, data: { status: "cancelled" } }, { onSuccess: () => refetch() })}
+                        >
+                          Cancel order
+                        </button>
                       )}
                     </Card>
                   );
