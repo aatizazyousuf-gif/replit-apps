@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { eq, or } from "drizzle-orm";
-import { db, refillOrdersTable } from "@workspace/db";
+import { db, refillOrdersTable, supplierCustomersTable } from "@workspace/db";
 import { CreateRefillOrderBody, UpdateRefillOrderBody } from "@workspace/api-zod";
 import { requireAuth } from "../lib/auth.js";
 
@@ -26,13 +26,18 @@ router.post("/refill-orders", requireAuth, async (req, res): Promise<void> => {
   const parsed = CreateRefillOrderBody.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ error: parsed.error.message }); return; }
 
+  if (user.role !== "homeowner") { res.status(403).json({ error: "Forbidden" }); return; }
+  // The server picks the linked supplier; the app cannot choose one.
+  const [link] = await db.select().from(supplierCustomersTable).where(eq(supplierCustomersTable.homeownerId, user.id));
+  if (!link) { res.status(400).json({ error: "No supplier linked" }); return; }
+
   const deliveryFee = DELIVERY_FEES[parsed.data.deliveryType] ?? 0;
   const basePrice = parsed.data.volumeGallons * PRICE_PER_GALLON;
   const totalPrice = basePrice + deliveryFee + 5; // $5 safety inspection fee
 
   const [order] = await db.insert(refillOrdersTable).values({
     homeownerId: user.id,
-    supplierId: parsed.data.supplierId ?? null,
+    supplierId: link.supplierId,
     deliveryType: parsed.data.deliveryType,
     volumeGallons: parsed.data.volumeGallons,
     totalPrice,
@@ -61,6 +66,13 @@ router.patch("/refill-orders/:id", requireAuth, async (req, res): Promise<void> 
   if (!parsed.success) { res.status(400).json({ error: parsed.error.message }); return; }
   const [existing] = await db.select().from(refillOrdersTable).where(eq(refillOrdersTable.id, id));
   if (!existing || (existing.homeownerId !== user.id && existing.supplierId !== user.id)) { res.status(404).json({ error: "Not found" }); return; }
+
+  // Homeowners may only cancel a pending order. Suppliers move an order
+  // forward through dispatches; here they may only cancel a pending one.
+  const keys = Object.entries(parsed.data).filter(([, v]) => v !== undefined).map(([k]) => k);
+  const isCancel = parsed.data.status === "cancelled" && existing.status === "pending" && keys.length === 1;
+  const isSupplierNote = existing.supplierId === user.id && keys.every((k) => k === "estimatedArrival" || k === "driverName");
+  if (!isCancel && !isSupplierNote) { res.status(403).json({ error: "This change is not allowed" }); return; }
 
   const updates: Record<string, unknown> = {};
   if (parsed.data.status !== undefined) updates.status = parsed.data.status;
