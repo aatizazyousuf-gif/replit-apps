@@ -30,7 +30,8 @@ export default function HomeownerOrder() {
   const volumeNum = parseFloat(volume) || 0;
   const subtotal = volumeNum * basePricePerGallon;
   const deliveryFee = fees[deliveryType];
-  const total = subtotal + deliveryFee;
+  const inspectionFee = 5;
+  const total = subtotal + deliveryFee + inspectionFee;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -158,6 +159,10 @@ export default function HomeownerOrder() {
             <div className="flex justify-between text-[var(--color-on-surface-variant)]">
               <span>Delivery Fee</span>
               <span className="font-mono">${deliveryFee.toFixed(2)}</span>
+            </div>
+            <div className="flex justify-between text-[var(--color-on-surface-variant)]">
+              <span>Safety Inspection Fee</span>
+              <span className="font-mono">${inspectionFee.toFixed(2)}</span>
             </div>
             <div className="border-t border-[var(--color-outline-variant)] pt-2 mt-2 flex justify-between font-bold text-lg text-[var(--color-on-surface)]">
               <span>Total</span>
